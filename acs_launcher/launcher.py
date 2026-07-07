@@ -128,6 +128,8 @@ def run_logon(cmd_string, password=None, timeout=30):
                 errors = [l for l in output_lines if l.startswith("MSG") or l.startswith("CPF")]
                 detail = "; ".join(errors) if errors else "; ".join(output_lines[:3])
                 log.info("run_logon: failed detail=%s", detail)
+                if is_password_expired(detail):
+                    return False, f"Password expired: {detail}"
                 return False, f"Logon failed: {detail}"
 
             if succeeded:
@@ -190,6 +192,18 @@ def _drain_master(master_fd, output, max_secs):
         output.extend(chunk)
 
 
+def is_password_expired(msg):
+    """True if a logon failure message indicates an expired IBM i password.
+
+    Matches ACS's MSGSY0003 case ("... has expired"). Pure predicate over the
+    (ok, msg) message string, so run_logon's two-tuple contract is unchanged.
+    """
+    if not msg:
+        return False
+    m = msg.lower()
+    return "msgsy0003" in m or ("password" in m and "has expired" in m)
+
+
 def _evaluate_logon_output(text, returncode):
     """Decide success/failure from the captured output and exit code."""
     if "completed successfully" in text:
@@ -199,7 +213,10 @@ def _evaluate_logon_output(text, returncode):
         if s.startswith("MSG") or s.startswith("CPF")
     ]
     if failure_lines:
-        return False, f"Logon failed: {'; '.join(failure_lines)}"
+        detail = "; ".join(failure_lines)
+        if is_password_expired(detail):
+            return False, f"Password expired: {detail}"
+        return False, f"Logon failed: {detail}"
     if returncode == 0:
         return True, "Logon successful"
     nonempty = [l.strip() for l in text.splitlines() if l.strip()]

@@ -123,6 +123,7 @@ DEFAULT_CONFIG = {
     "java_path": "/usr/bin/java",
     "java_opts": "-Xmx1024m",
     "logon_cmd": "{acs_exe} /plugin=logon /system={system} /userid={user} /auth /gui=0",
+    "pwchange_cmd": "{acs_exe} /plugin=pwchange /systems={system} /gui",
     "systems": [],
     "functions": DEFAULT_FUNCTIONS,
     "last_system": "",

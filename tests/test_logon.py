@@ -67,6 +67,42 @@ class EvaluateLogonOutputTests(unittest.TestCase):
         self.assertIn("rc=-9", msg)
 
 
+class IsPasswordExpiredTests(unittest.TestCase):
+    _MSGSY0003 = (
+        "Logon failed: MSGSY0003 - Password for user richm90 on system "
+        "PUB400.COM has expired"
+    )
+
+    def test_expired_msgsy0003(self):
+        self.assertTrue(launcher.is_password_expired(self._MSGSY0003))
+
+    def test_expired_phrase_only(self):
+        # No MSGSY0003 ID, but the English phrase is present.
+        self.assertTrue(
+            launcher.is_password_expired("The password has expired")
+        )
+
+    def test_generic_failure_not_expired(self):
+        self.assertFalse(
+            launcher.is_password_expired("Logon failed: MSG1234 bad password")
+        )
+
+    def test_empty_and_success(self):
+        self.assertFalse(launcher.is_password_expired(""))
+        self.assertFalse(launcher.is_password_expired("Logon successful"))
+
+    def test_end_to_end_via_evaluate(self):
+        # The real MSGSY0003 line, as ACS would emit it, run through the parser.
+        text = (
+            "MSGSY0003 - Password for user richm90 on system PUB400.COM "
+            "has expired\n"
+        )
+        ok, msg = launcher._evaluate_logon_output(text, 1)
+        self.assertFalse(ok)
+        self.assertTrue(launcher.is_password_expired(msg))
+        self.assertIn("MSGSY0003", msg)
+
+
 def _write_fake_acs(path, script):
     """Write a fake `acslaunch` that emits prompts and reads replies, so the
     real _run_logon_pty loop can be driven end-to-end over a PTY."""

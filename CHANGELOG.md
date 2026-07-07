@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- Expired-password handling on logon. When authenticating a logon-gated session (e.g. 5250) fails because the IBM i password has expired (`MSGSY0003 … has expired`), the launcher now recognises that case specifically and offers to fix it, instead of only showing a generic red "Logon failed" status line. A confirmation dialog opens ACS's own native "Change IBM i passwords" panel (`/plugin=pwchange /systems=<system> /gui`), which walks the user through the old/new/confirm change and applies it on the host. The now-stale keyring copy is cleared, and the status bar prompts the user to retry the launch once the password is changed (the retry re-prompts for the new password). A user-editable `pwchange_cmd` config template controls the panel command. Added `is_password_expired` detection tests to `tests/test_logon.py`.
+
 ## 0.3.2
 
 ### Fixed

@@ -388,8 +388,13 @@ class MainWindow(Gtk.ApplicationWindow):
                 if ok:
                     self._logged_on = logon_key
                 else:
-                    GLib.idle_add(self._set_error_status, msg)
-                    GLib.idle_add(self._launch_finished)
+                    if launcher.is_password_expired(msg):
+                        GLib.idle_add(
+                            self._handle_expired_password, system, user, placeholders
+                        )
+                    else:
+                        GLib.idle_add(self._set_error_status, msg)
+                        GLib.idle_add(self._launch_finished)
                     return
 
             # Run launch command
@@ -412,6 +417,51 @@ class MainWindow(Gtk.ApplicationWindow):
             GLib.idle_add(self._set_error_status, f"Error: {e}")
         finally:
             GLib.idle_add(self._launch_finished)
+
+    def _handle_expired_password(self, system, user, placeholders):
+        """Main-thread: password expired at logon. Offer to open ACS's native
+        password-change panel, then invalidate the stale keyring copy."""
+        system_name = system["name"]
+        dialog = Gtk.MessageDialog(
+            transient_for=self, modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f"Password expired for {user}@{system_name}",
+        )
+        dialog.format_secondary_text(
+            "The IBM i password for this user has expired.\n"
+            "Open the ACS password-change panel now?"
+        )
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Change Password", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        response = dialog.run()
+        dialog.destroy()
+
+        if response != Gtk.ResponseType.OK:
+            self._set_error_status(f"Password expired for {user}@{system_name}")
+            self._launch_finished()
+            return
+
+        # Stored password is now stale — the user is about to change it. Clear it
+        # so the next launch re-prompts for the new one instead of retrying the old.
+        passwords.clear(system_name, user)
+
+        try:
+            cmd = launcher.substitute(self.cfg.get("pwchange_cmd", ""), placeholders)
+        except KeyError as e:
+            self._set_error_status(f"Missing placeholder: {e}")
+            self._launch_finished()
+            return
+
+        ok, msg = launcher.launch(cmd)  # native GUI panel, fire-and-forget
+        if ok:
+            self._set_status(
+                "Change your password in the ACS panel, then click Launch again."
+            )
+        else:
+            self._set_error_status(msg)
+        self._launch_finished()
 
     def _launch_finished(self):
         self._launching = False

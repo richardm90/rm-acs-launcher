@@ -74,16 +74,21 @@ This installs the application to `~/.local/share/rm-acs-launcher/`, creates a la
 
 Once installed, the source repository is no longer needed and can be removed.
 
-3. Create a link to a central configuration file (optional):
+3. Point the launcher at a central configuration (optional):
 
-The configuration settings within rm-acs-launcher are stored locally in `~/.config/rm-acs-launcher/config.json`. If you'd like to point to a central configuration file shared across multiple machines you can easily achieve this with a symlink.
+The launcher keeps its configuration in two files under `~/.config/rm-acs-launcher/`:
+
+- **`config.json`** — the shared *definitions*: your systems, functions, and the ACS/Java paths. Written only when you deliberately change them (via the Systems, Functions, or Preferences dialogs).
+- **`state.json`** — per-machine *runtime state*: the last-used system/user/function and the logging toggle. Written on every launch, and always local.
+
+Because runtime state is kept out of `config.json`, a single `config.json` can be safely shared read-mostly across multiple machines — symlink it to a central copy:
 
 ```bash
 mkdir -p ~/.config/rm-acs-launcher
-ln -s ~/Documents/config/rm-acs-launcher/config.json ~/.config/rm-acs-launcher/config.json
+ln -s /path/to/central/config.json ~/.config/rm-acs-launcher/config.json
 ```
 
-In this example `~/Documents/config/rm-acs-launcher/config.json` is the central configuration file.
+Leave `state.json` local on each machine (do not symlink it). Writes to the shared file are atomic and preserve the symlink, so machines sharing one `config.json` won't clobber each other — unlike earlier versions, where every launch rewrote the whole file.
 
 4. Launch from the application menu, or from the terminal:
 
@@ -111,9 +116,12 @@ This removes the application files, launcher script, and desktop entry. Configur
 
 ## Configuration
 
-Configuration is stored at `~/.config/rm-acs-launcher/config.json`. You can edit settings through the Preferences dialog in the app, or edit the file directly.
+Configuration is split across two files in `~/.config/rm-acs-launcher/`:
 
-See [data/config.example.json](data/config.example.json) for an example.
+- `config.json` — shared definitions (systems, functions, ACS/Java paths). Safe to share across machines (see [Installation](#installation) step 3).
+- `state.json` — per-machine runtime state (last-used system/user/function, logging toggle). Always local.
+
+You can edit settings through the Preferences dialog in the app, or edit the files directly. See [data/config.example.json](data/config.example.json) for an example of `config.json`.
 
 ### Preferences
 
@@ -156,7 +164,7 @@ Logging is on by default and can be disabled via the **Enable launch logging** c
 
 - **Storage** — Saved passwords live in your GNOME Keyring (Secret Service API), encrypted at rest and unlocked by your login session. The launcher's `~/.config/rm-acs-launcher/config.json` never contains plaintext credentials.
 - **Logon** — When the launcher needs to authenticate, the password is fed to ACS through a pseudo-terminal (PTY) rather than placed on the command line. This keeps it out of `/proc/<pid>/cmdline`, where it would otherwise be readable by any other local user for the duration of the logon process. Custom `logon_cmd` templates that still include `{password}` fall back to the original argv-based behaviour for backwards compatibility, but this is no longer recommended.
-- **File permissions** — `~/.config/rm-acs-launcher/` is `0700` and `config.json` is `0600`. Existing installs are tightened on the next save.
+- **File permissions** — `~/.config/rm-acs-launcher/` is `0700` and the local `state.json` is `0600`. The shared `config.json` is `0644` (it holds no credentials — passwords are in the keyring). Both files are written atomically. Existing installs are migrated/tightened on the next save.
 
 ## Versioning
 

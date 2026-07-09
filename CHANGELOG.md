@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- Split the config into a shared `config.json` and a per-machine `state.json` so a single `config.json` can be safely shared read-mostly across machines (e.g. symlinked to a network location). `config.json` now holds only the definitions — systems, functions, and the ACS/Java paths — and is rewritten *only* when you deliberately change them. The last-used system/user/function and the logging toggle move to `~/.config/rm-acs-launcher/state.json`, which is always local and is the only file written on a plain launch. Previously every launch rewrote the whole config, so machines sharing one file would clobber each other's writes (producing "config [conflicted]" copies). Both files are now written atomically (temp file + `os.replace`) and the shared file's symlink is preserved rather than replaced. Old single-file configs are migrated automatically on first save. Added `tests/test_config.py` covering the split, the no-write-on-launch guarantee, migration, and symlink preservation.
+
 ## 0.3.2
 
 ### Fixed

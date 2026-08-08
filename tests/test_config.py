@@ -121,6 +121,48 @@ class ConfigSplitTest(unittest.TestCase):
         finally:
             shutil.rmtree(target_dir, ignore_errors=True)
 
+    def test_window_position_is_per_machine_state(self):
+        c = self._cfg()
+        c["window_x"], c["window_y"] = 2500, 600
+        config.save_config(c)
+
+        state = json.load(open(config.STATE_FILE))
+        shared = json.load(open(config.CONFIG_FILE))
+        # The position is local to this machine, so it must never reach the
+        # shared file — monitor layouts differ between machines.
+        self.assertEqual((state["window_x"], state["window_y"]), (2500, 600))
+        self.assertNotIn("window_x", shared)
+        self.assertNotIn("window_y", shared)
+
+        loaded = config.load_config()
+        self.assertEqual((loaded["window_x"], loaded["window_y"]), (2500, 600))
+
+    def test_window_position_defaults_to_none(self):
+        # No saved position => the window centres itself on first run.
+        loaded = config.load_config()
+        self.assertIsNone(loaded["window_x"])
+        self.assertIsNone(loaded["window_y"])
+
+
+class WindowPositionTest(unittest.TestCase):
+    """The off-screen guard for a restored window position."""
+
+    def test_point_on_a_monitor(self):
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk
+        from acs_launcher.window import MainWindow
+
+        display = Gdk.Display.get_default()
+        if display is None or display.get_n_monitors() == 0:
+            self.skipTest("no display")
+
+        area = display.get_monitor(0).get_workarea()
+        self.assertTrue(MainWindow._point_on_a_monitor(area.x, area.y))
+        # Far outside any plausible layout, e.g. a monitor since unplugged.
+        self.assertFalse(MainWindow._point_on_a_monitor(1_000_000, 1_000_000))
+
 
 if __name__ == "__main__":
     unittest.main()

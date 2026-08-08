@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.1
+
+### Fixed
+
+- The window always opened in the top-left corner of the primary monitor under GNOME. The window carried no positioning logic at all, leaving placement entirely to the window manager: Cinnamon's muffin centred it, but GNOME's mutter uses first-fit placement and drops a small window in the corner. Setting `org.gnome.mutter center-new-windows` makes no difference — placement was byte-identical with it on and off. The window now positions itself, so it no longer depends on the window manager's placement policy.
+
+### Added
+
+- The window position is remembered between runs, stored as `window_x`/`window_y` in the per-machine `state.json` (never in the shared `config.json`, since monitor layouts differ between machines). On first run — or when the saved position falls outside every currently-connected monitor's work area, e.g. after a monitor is unplugged — the window centres itself instead. Covered by new tests in `tests/test_config.py`.
+
 ## 0.4.0
 
 ### Added

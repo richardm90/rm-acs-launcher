@@ -26,7 +26,10 @@ SHARED_KEYS = (
     "acs_exe_path", "acs_jar_path", "java_path", "java_opts",
     "logon_cmd", "systems", "functions",
 )
-STATE_KEYS = ("last_system", "last_user", "last_function", "enable_logging")
+STATE_KEYS = (
+    "last_system", "last_user", "last_function", "enable_logging",
+    "window_x", "window_y",
+)
 
 DEFAULT_FUNCTIONS = [
     {
@@ -148,6 +151,9 @@ DEFAULT_CONFIG = {
     "last_user": "",
     "last_function": "",
     "enable_logging": True,
+    # None until the window has been placed once; see MainWindow._restore_window_position.
+    "window_x": None,
+    "window_y": None,
 }
 
 

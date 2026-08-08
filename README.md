@@ -16,6 +16,7 @@ The application allows selection of system, user and function. User passwords ar
 - **Automatic Logon** — Optional authentication step before launching a plugin, skipped when the same system/user is already authenticated in the current session
 - **ACS Launcher** — One-click button to open the default IBM ACS GUI
 - **Remembers Selections** — Restores your last system, user, and function on startup
+- **Remembers Window Position** — Reopens where you last left it, centring on first run (or if that monitor is gone)
 - **Desktop Integration** — Installs as a standard Linux desktop application
 
 | Systems | Functions |

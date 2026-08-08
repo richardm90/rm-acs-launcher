@@ -3,7 +3,7 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GLib, GdkPixbuf
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
 
 from acs_launcher import __version__, config, passwords, launcher, logging_setup
 from acs_launcher.dialogs.password_dialog import PasswordDialog
@@ -31,6 +31,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self.cfg = config.load_config()
         self._launching = False
         self._logged_on = None  # (system_name, user) of last successful logon
+        self._restore_window_position()
+        self.connect("delete-event", self._on_delete_event)
         self._build_ui()
         self._populate_combos()
         self._restore_last_selections()
@@ -49,6 +51,55 @@ class MainWindow(Gtk.ApplicationWindow):
             self.get_screen(), provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
+
+    # ---- Window position ----
+
+    def _restore_window_position(self):
+        """Place the window where it was last left, or centre it on first run.
+
+        The window positions itself rather than leaving it to the window
+        manager because GNOME's mutter drops an unpositioned window in the
+        top-left corner of the primary monitor (its first-fit placement),
+        ignoring the `center-new-windows` setting. Cinnamon's muffin centred
+        it, so on GNOME the window would otherwise always start in the corner.
+
+        Must be called before the window is shown — both `move` and
+        `set_position` only take effect at map time.
+        """
+        x = self.cfg.get("window_x")
+        y = self.cfg.get("window_y")
+        if x is None or y is None or not self._point_on_a_monitor(x, y):
+            self.set_position(Gtk.WindowPosition.CENTER)
+        else:
+            self.move(x, y)
+
+    @staticmethod
+    def _point_on_a_monitor(x, y):
+        """Whether (x, y) lies within a currently-connected monitor's work area.
+
+        Guards against restoring onto a monitor that has since been unplugged
+        or rearranged, which would strand the window off-screen.
+        """
+        display = Gdk.Display.get_default()
+        if display is None:
+            return False
+        for i in range(display.get_n_monitors()):
+            area = display.get_monitor(i).get_workarea()
+            if area.x <= x < area.x + area.width and area.y <= y < area.y + area.height:
+                return True
+        return False
+
+    def _on_delete_event(self, widget, event):
+        """Remember where the window was before it closes. Never blocks the close."""
+        try:
+            x, y = self.get_position()
+            if (x, y) != (self.cfg.get("window_x"), self.cfg.get("window_y")):
+                self.cfg["window_x"] = x
+                self.cfg["window_y"] = y
+                config.save_config(self.cfg)
+        except OSError:
+            logging_setup.get_logger().warning("Could not save window position", exc_info=True)
+        return False
 
     def _build_ui(self):
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)

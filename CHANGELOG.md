@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Application icon recoloured/repositioned to match [rm-5250](https://github.com/richardm90/rm-5250)'s style: the same navy (`#0F2547`) background, orange (`#F27C24`) border/wordmark, and Liberation Sans "RM" wordmark at the same position, size and synthetic-Black weight. rm-5250's "5250" wordmark slot is filled by this app's existing launch-triangle badge instead, sized and positioned to match. Regenerated via new `tools/gen_icon.py`, ported from rm-5250's `tools/gen_icon.cpp`.
+- Application icon recoloured/repositioned to match [rm-5250](https://github.com/richardm90/rm-5250)'s style: the same navy (`#0F2547`) background, gold (`#D9822B`) border, orange (`#F27C24`) wordmark, and Liberation Sans "RM" wordmark at the same position, size and synthetic-Black weight. rm-5250's "5250" wordmark slot is filled by this app's existing launch-triangle badge instead, sized and positioned to match. Regenerated via new `tools/gen_icon.py`, ported from rm-5250's `tools/gen_icon.cpp` (including that project's same-day follow-up splitting the border back out to a distinct gold, separate from the wordmark's orange).
 
 ## 0.4.1
 

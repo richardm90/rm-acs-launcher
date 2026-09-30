@@ -23,10 +23,13 @@ OUTPUT_PATH = os.path.join(REPO_ROOT, "data", "rm-acs-launcher.png")
 
 FONT_BOLD_PATH = "/usr/share/fonts/liberation/LiberationSans-Bold.ttf"
 
-# Palette: navy background, orange border/wordmark/badge -- matches
-# rm-5250's tools/gen_icon.cpp kBackground/kAccent exactly.
+# Palette: navy background, gold border, orange wordmark/badge -- matches
+# rm-5250's tools/gen_icon.cpp kBackground/kBorder/kText exactly (border and
+# text were briefly the same orange, then split back apart there once a
+# distinct gold border read better at small sizes).
 BACKGROUND = (0x0F, 0x25, 0x47, 255)
-ACCENT = (0xF2, 0x7C, 0x24, 255)
+BORDER = (0xD9, 0x82, 0x2B, 255)
+TEXT = (0xF2, 0x7C, 0x24, 255)
 
 # Proportions, as fractions of the canvas -- copied from rm-5250's
 # kBorderFraction/kRmTop/kRmHeight. kTextTop/kTextHeight is rm-5250's slot
@@ -78,9 +81,9 @@ def draw_centered_text(draw, canvas_size, text, target_top, target_height):
         (origin_x, origin_y),
         text,
         font=font,
-        fill=ACCENT,
+        fill=TEXT,
         stroke_width=stroke_width,
-        stroke_fill=ACCENT,
+        stroke_fill=TEXT,
     )
 
 
@@ -92,11 +95,11 @@ def draw_launch_badge(draw, canvas_size, target_top, target_height):
     top = target_top
     bottom = top + height
     mid_y = (top + bottom) / 2.0
-    draw.polygon([(left, top), (left, bottom), (right, mid_y)], fill=ACCENT)
+    draw.polygon([(left, top), (left, bottom), (right, mid_y)], fill=TEXT)
 
 
 def render_icon(size):
-    image = Image.new("RGBA", (size, size), ACCENT)
+    image = Image.new("RGBA", (size, size), BORDER)
     draw = ImageDraw.Draw(image)
 
     border = max(1, round(size * BORDER_FRACTION))
